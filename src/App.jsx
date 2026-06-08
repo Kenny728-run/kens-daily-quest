@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
 const DEFAULT_TASKS = [
-  { id: 1, label: "📚 読書" },
-  { id: 2, label: "💼 法人保険勉強" },
-  { id: 3, label: "🎤 医療保険ロープレ" },
+  { id: 1, label: "📚 読書", stat: "knowledge" },
+  { id: 2, label: "💼 法人保険勉強", stat: "expertise" },
+  { id: 3, label: "🎤 医療保険ロープレ", stat: "sales" },
 ];
 
 function getLevel(xp) {
@@ -18,6 +18,14 @@ function getLevel(xp) {
   if (xp >= 150) return 2;
   return 1;
 }
+function getCharacter(level) {
+  if (level >= 10) return "👑";
+  if (level >= 8) return "🐉";
+  if (level >= 6) return "🦁";
+  if (level >= 4) return "🦊";
+  if (level >= 2) return "🐣";
+  return "🥚";
+}
 
 export default function App() {
   const today = new Date().toISOString().slice(0, 10);
@@ -25,12 +33,23 @@ export default function App() {
   const [tasks, setTasks] = useState(DEFAULT_TASKS);
   const [done, setDone] = useState({});
   const [xp, setXp] = useState(0);
+  const [streak, setStreak] = useState(0);
+
+  const [stats, setStats] = useState({
+    knowledge: 0,
+    sales: 0,
+    expertise: 0,
+    health: 0,
+    network: 0,
+  });
   const [newTask, setNewTask] = useState("");
 
   useEffect(() => {
     const savedTasks = localStorage.getItem("tasks");
     const savedDone = localStorage.getItem("done");
     const savedXP = localStorage.getItem("xp");
+    const savedStreak = localStorage.getItem("streak");
+    const savedStats = localStorage.getItem("stats");
     const savedDate = localStorage.getItem("date");
 
     if (savedTasks) {
@@ -39,6 +58,13 @@ export default function App() {
 
     if (savedXP) {
       setXp(Number(savedXP));
+    }
+    if (savedStreak) {
+      setStreak(Number(savedStreak));
+    }
+
+    if (savedStats) {
+      setStats(JSON.parse(savedStats));
     }
 
     if (savedDate === today && savedDone) {
@@ -67,8 +93,32 @@ export default function App() {
 
     if (!alreadyDone) {
       const updatedXP = xp + 40;
+
       setXp(updatedXP);
       localStorage.setItem("xp", updatedXP);
+
+      const task = tasks.find((t) => t.id === id);
+
+      if (task?.stat) {
+        const updatedStats = {
+          ...stats,
+          [task.stat]: stats[task.stat] + 1,
+        };
+
+        setStats(updatedStats);
+        localStorage.setItem("stats", JSON.stringify(updatedStats));
+      }
+      const completed = tasks.filter((task) => updatedDone[task.id]).length;
+
+      if (completed === tasks.length) {
+        const updatedStreak = streak + 1;
+
+        setStreak(updatedStreak);
+
+        localStorage.setItem("streak", updatedStreak);
+
+        alert(`🔥 全達成！\n${updatedStreak}日連続！`);
+      }
     }
   };
 
@@ -116,13 +166,29 @@ export default function App() {
           marginBottom: "20px",
         }}
       >
-        <h2>🦊 Lv.{level}</h2>
+        <h2>
+          {getCharacter(level)} Lv.{level}
+        </h2>
 
         <p>⚡ XP : {xp}</p>
+
+        <p>🔥 Streak : {streak}</p>
 
         <p>
           ✅ {completedCount} / {tasks.length}
         </p>
+
+        <hr />
+
+        <p>📚 知識力 : {stats.knowledge}</p>
+
+        <p>💼 専門性 : {stats.expertise}</p>
+
+        <p>🎤 営業力 : {stats.sales}</p>
+
+        <p>🏃 健康力 : {stats.health}</p>
+
+        <p>🤝 人脈力 : {stats.network}</p>
       </div>
 
       <div
